@@ -1,4 +1,5 @@
 package org.example.taskmanager.task.Controller
+import org.example.taskmanager.Repository.UserRepository
 import org.example.taskmanager.task.Repository.TaskRepository
 import org.example.taskmanager.task.TaskEntity
 import org.example.taskmanager.task.TaskStatus
@@ -10,6 +11,7 @@ import org.springframework.web.bind.annotation.PathVariable
 import org.springframework.web.bind.annotation.PostMapping
 import org.springframework.web.bind.annotation.RequestBody
 import org.springframework.web.bind.annotation.RequestMapping
+import org.springframework.web.bind.annotation.RequestParam
 import org.springframework.web.bind.annotation.ResponseStatus
 import org.springframework.web.bind.annotation.RestController
 import org.springframework.web.server.ResponseStatusException
@@ -17,11 +19,15 @@ import java.time.OffsetDateTime
 
 @RestController
 @RequestMapping("/tasks")
-class TaskController (private val taskRepository: TaskRepository) {
+class TaskController (
+    private val taskRepository: TaskRepository,
+    private val userRepository: UserRepository
+) {
 
     data class TaskRequest (
         val title: String,
-        val description: String? = null
+        val description: String? = null,
+        val userId: Long
     )
 
     data class TaskUpdateRequest (
@@ -48,17 +54,25 @@ class TaskController (private val taskRepository: TaskRepository) {
 
     @PostMapping()
     fun create(@RequestBody request: TaskRequest) : TaskResponse{
+        val user = userRepository.findById(request.userId).orElseThrow {
+            ResponseStatusException(HttpStatus.NOT_FOUND, "User not found")
+        }
         val saved = taskRepository.save(
             TaskEntity(
                 title = request.title,
-                description = request.description
+                description = request.description,
+                user = user
             )
         )
         return saved.toResponse()
     }
 
     @GetMapping
-    fun readAll() :List<TaskResponse> = taskRepository.findAll().map { it.toResponse() }
+    fun readAll(@RequestParam(required = false) userId: Long?) :List<TaskResponse> {
+        val list = if (userId == null) taskRepository.findAll()
+        else taskRepository.findAllByUserId(userId)
+        return list.map { it.toResponse() }
+    }
 
     @GetMapping("{id}")
     fun readOne(@PathVariable id: Long) : TaskResponse{

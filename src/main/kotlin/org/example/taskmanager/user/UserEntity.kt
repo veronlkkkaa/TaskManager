@@ -1,6 +1,7 @@
 package org.example.taskmanager.user
 
 import jakarta.persistence.*
+import org.example.taskmanager.task.TaskEntity
 import java.time.OffsetDateTime
 
 @Entity
@@ -17,5 +18,8 @@ class UserEntity(
     var password: String,
 
     @Column(name = "created_at", nullable = false)
-    var createdAt: OffsetDateTime = OffsetDateTime.now()
+    var createdAt: OffsetDateTime = OffsetDateTime.now(),
+
+    @OneToMany(mappedBy = "user", fetch = FetchType.LAZY)
+    var tasks: MutableList<TaskEntity> = mutableListOf()
 )
